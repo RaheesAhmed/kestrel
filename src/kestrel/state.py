@@ -10,3 +10,4 @@ class AgentState(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]
     next: str
     step: int
+    note: str

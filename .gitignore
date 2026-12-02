@@ -11,3 +11,4 @@ workspace/
 .mypy_cache/
 dist/
 build/
+scope.yaml
