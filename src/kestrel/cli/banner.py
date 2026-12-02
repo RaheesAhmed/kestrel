@@ -15,8 +15,12 @@ _GLYPHS = {
     "L": ["██╗     ", "██║     ", "██║     ", "██║     ", "███████╗", "╚══════╝"],
 }
 
+_WIDTHS = {"K": 8, "E": 8, "S": 8, "T": 9, "R": 8, "L": 8}
+
 _ROWS = [
-    "".join(_GLYPHS[letter][line] for letter in "KESTREL").rstrip()
+    "".join(
+        _GLYPHS[letter][line].ljust(_WIDTHS[letter]) for letter in "KESTREL"
+    ).rstrip()
     for line in range(6)
 ]
 
