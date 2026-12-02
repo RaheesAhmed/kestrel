@@ -33,27 +33,22 @@ _SEVERITY = {
 }
 
 
-def _require_key(console) -> bool:
-    if get_settings().openrouter_api_key:
-        return True
-    console.print(
-        Panel(
-            "Set OPENROUTER_API_KEY in .env, then rerun.",
-            title="[red]missing key[/red]",
-            border_style="red",
-        )
-    )
-    return False
-
-
 def _session() -> None:
     console = make_console()
     settings = get_settings()
     show_banner(console, settings)
-    if not _require_key(console):
-        raise typer.Exit(1)
     settings.ensure_dirs()
-    graph = build_graph()
+    try:
+        graph = build_graph()
+    except (RuntimeError, ValueError) as exc:
+        console.print(
+            Panel(
+                str(exc),
+                title="[red]model not configured[/red]",
+                border_style="red",
+            )
+        )
+        raise typer.Exit(1) from exc
     try:
         asyncio.run(chat(console, graph, make_session(settings.home / "history")))
     except KeyboardInterrupt:

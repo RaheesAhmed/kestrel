@@ -12,19 +12,19 @@ class Settings(BaseSettings):
         env_file=".env", env_prefix="KESTREL_", extra="ignore"
     )
 
-    openrouter_api_key: str = Field(
+    api_key: str = Field(
         "",
         validation_alias=AliasChoices(
-            "OPENROUTER_API_KEY", "KESTREL_OPENROUTER_API_KEY"
+            "OPENROUTER_API_KEY", "KESTREL_API_KEY", "KESTREL_OPENROUTER_API_KEY"
         ),
     )
-    model: str = "anthropic/claude-sonnet-4.5"
+    model: str = "openrouter:anthropic/claude-sonnet-4.5"
+    model_provider: str = ""
+    base_url: str = ""
     fast_model: str = ""
     temperature: float = 0.2
     max_steps: int = 8
-    max_turns: int = 6
     context_budget: int = 24_000
-    request_timeout: int = 20
     scope_path: Path = Path("scope.yaml")
     home: Path = Path(".kestrel")
 

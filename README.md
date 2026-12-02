@@ -1,16 +1,36 @@
 # Kestrel
 
-[banner.png](banner.png)
-
-Authorized web security assessment agent. LangGraph orchestration, OpenRouter models,
-streaming CLI, evidence-backed findings.
+Authorized web security assessment agent. LangGraph orchestration, provider-agnostic
+models, streaming CLI, evidence-backed findings.
 
 ## Run
 
 ```bash
 uv sync
-cp .env.example .env          # add OPENROUTER_API_KEY
+cp .env.example .env          # add a key
 uv run kestrel
+```
+
+## Models
+
+Any provider that LangChain supports, selected by one setting:
+
+```ini
+KESTREL_MODEL=openrouter:anthropic/claude-sonnet-4.5
+KESTREL_MODEL=openai:gpt-4o-mini
+KESTREL_MODEL=anthropic:claude-sonnet-4-5
+KESTREL_MODEL=google:gemini-2.5-flash
+KESTREL_MODEL=groq:llama-3.3-70b-versatile
+KESTREL_MODEL=ollama:llama3.2
+```
+
+Key and endpoint are generic, so OpenAI-compatible servers work too:
+
+```ini
+KESTREL_BASE_URL=http://localhost:8000/v1
+KESTREL_API_KEY=sk-...
+KESTREL_MODEL_PROVIDER=openai
+KESTREL_MODEL=my-local-model
 ```
 
 ## Scope
@@ -22,8 +42,8 @@ engagement: my-site
 allowed_hosts:
   - example.com
   - "*.example.com"
-allowed_schemes: [https]
-allowed_methods: [GET, HEAD, OPTIONS]
+schemes: [https]
+methods: [GET, HEAD, OPTIONS]
 allow_private: false
 ```
 
@@ -32,11 +52,11 @@ allow_private: false
 ```
 src/kestrel/
   config.py        settings
-  models.py        OpenRouter model registry
+  models.py        provider-agnostic model factory
   state.py         graph state
   graph.py         supervisor graph
-  agents/          one file per role
-  tools/           one file per capability
+  agents/          supervisor, worker, tool node
+  tools/           scope guard, http, dns, findings, report
   context/         token budget and compaction
   prompts/         system and role prompts
   cli/             banner, renderer, chat loop
@@ -48,5 +68,5 @@ src/kestrel/
 uv run kestrel chat          # interactive session (default)
 uv run kestrel scope         # show active scope
 uv run kestrel findings      # list findings ledger
-uv run kestrel report        # write report.md
+uv run kestrel report        # print the written report
 ```

@@ -17,6 +17,11 @@ dependencies = [
     "dnspython>=2.7",
     "pyyaml>=6.0",
     "python-dotenv>=1.0",
+    "langchain-openai>=1.8.5",
+    "langchain-anthropic>=1.7.13",
+    "langchain-google-genai>=4.5.4",
+    "langchain-groq>=1.2.1",
+    "langchain-ollama>=1.2.0",
 ]
 
 [project.scripts]
