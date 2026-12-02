@@ -191,4 +191,6 @@ guard contract. Run the tests and linter before opening a PR.
 Kestrel is for authorized security testing only. Use it against systems you own or
 have written permission to assess. The authors are not responsible for misuse.
 
-This project is not licensed yet.
+## License
+
+MIT. See [LICENSE](LICENSE).

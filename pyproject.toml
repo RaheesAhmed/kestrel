@@ -2,6 +2,9 @@
 name = "kestrel"
 version = "0.1.0"
 description = "Authorized web security assessment agent built on LangGraph."
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["security", "pentesting", "ai-agents", "langgraph", "llm"]
 requires-python = ">=3.11"
 dependencies = [
     "langgraph>=1.0",
@@ -26,6 +29,11 @@ dependencies = [
 
 [project.scripts]
 kestrel = "kestrel.cli.app:main"
+
+[project.urls]
+Homepage = "https://github.com/RaheesAhmed/kestrel"
+Repository = "https://github.com/RaheesAhmed/kestrel"
+Issues = "https://github.com/RaheesAhmed/kestrel/issues"
 
 [dependency-groups]
 dev = [
