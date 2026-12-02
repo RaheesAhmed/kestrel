@@ -1,5 +1,7 @@
 # Kestrel
 
+[banner.png](banner.png)
+
 Authorized web security assessment agent. LangGraph orchestration, OpenRouter models,
 streaming CLI, evidence-backed findings.
 

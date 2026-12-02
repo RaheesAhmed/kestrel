@@ -13,6 +13,7 @@ from kestrel.models import build_model
 from kestrel.prompts.loader import role_prompt
 from kestrel.state import AgentState
 from kestrel.streaming import emit
+from kestrel.text import text_of
 
 _ALIASES = {
     "recon": "recon",
@@ -28,15 +29,6 @@ _ALIASES = {
     "done": "finish",
     "stop": "finish",
 }
-
-
-def _text(content) -> str:
-    if isinstance(content, list):
-        return " ".join(
-            part.get("text", "") if isinstance(part, dict) else str(part)
-            for part in content
-        )
-    return str(content or "")
 
 
 def parse_route(raw: str) -> dict | None:
@@ -60,7 +52,7 @@ def parse_route(raw: str) -> dict | None:
 async def _decide(model, prompt: str, messages: list) -> dict | None:
     base = [SystemMessage(prompt), *messages]
     response = await model.ainvoke(base)
-    route = parse_route(_text(response.content))
+    route = parse_route(text_of(response.content))
     if route:
         return route
     retry = await model.ainvoke(
@@ -70,7 +62,7 @@ async def _decide(model, prompt: str, messages: list) -> dict | None:
             HumanMessage(content="Return only the JSON routing object."),
         ]
     )
-    return parse_route(_text(retry.content))
+    return parse_route(text_of(retry.content))
 
 
 def build_supervisor(scope: str, digest: str):
