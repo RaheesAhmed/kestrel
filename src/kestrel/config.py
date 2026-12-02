@@ -19,7 +19,7 @@ class Settings(BaseSettings):
         ),
     )
     model: str = "openrouter:anthropic/claude-sonnet-4.5"
-    model_provider: str = ""
+    model_provider: str = "openrouter"
     base_url: str = ""
     fast_model: str = ""
     temperature: float = 0.2
