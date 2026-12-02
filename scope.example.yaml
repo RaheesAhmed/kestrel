@@ -1,0 +1,12 @@
+engagement: local-lab
+allowed_hosts:
+  - localhost
+  - 127.0.0.1
+allowed_schemes:
+  - http
+  - https
+allowed_methods:
+  - GET
+  - HEAD
+  - OPTIONS
+allow_private: true
