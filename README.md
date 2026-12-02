@@ -13,24 +13,24 @@ uv run kestrel
 
 ## Models
 
-Any provider that LangChain supports, selected by one setting:
+Any provider that LangChain supports, selected by one setting. The `provider:` prefix
+always wins; the matching SDK key is read from the environment by that package.
 
 ```ini
-KESTREL_MODEL=openrouter:anthropic/claude-sonnet-4.5
-KESTREL_MODEL=openai:gpt-4o-mini
-KESTREL_MODEL=anthropic:claude-sonnet-4-5
-KESTREL_MODEL=google:gemini-2.5-flash
-KESTREL_MODEL=groq:llama-3.3-70b-versatile
-KESTREL_MODEL=ollama:llama3.2
+KESTREL_MODEL=openrouter:anthropic/claude-sonnet-4.5   # OPENROUTER_API_KEY
+KESTREL_MODEL=groq:openai/gpt-oss-120b                 # GROQ_API_KEY
+KESTREL_MODEL=openai:gpt-4o-mini                       # OPENAI_API_KEY
+KESTREL_MODEL=anthropic:claude-sonnet-4-5              # ANTHROPIC_API_KEY
+KESTREL_MODEL=google:gemini-2.5-flash                  # GOOGLE_API_KEY
+KESTREL_MODEL=ollama:llama3.2                          # no key
 ```
 
-Key and endpoint are generic, so OpenAI-compatible servers work too:
+`KESTREL_API_KEY` overrides any of them. OpenAI-compatible servers work too:
 
 ```ini
 KESTREL_BASE_URL=http://localhost:8000/v1
 KESTREL_API_KEY=sk-...
-KESTREL_MODEL_PROVIDER=openai
-KESTREL_MODEL=my-local-model
+KESTREL_MODEL=openai:my-local-model
 ```
 
 ## Scope

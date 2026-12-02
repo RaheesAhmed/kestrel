@@ -12,10 +12,11 @@ class Settings(BaseSettings):
         env_file=".env", env_prefix="KESTREL_", extra="ignore"
     )
 
-    api_key: str = Field(
+    api_key: str = ""
+    openrouter_api_key: str = Field(
         "",
         validation_alias=AliasChoices(
-            "OPENROUTER_API_KEY", "KESTREL_API_KEY", "KESTREL_OPENROUTER_API_KEY"
+            "OPENROUTER_API_KEY", "KESTREL_OPENROUTER_API_KEY"
         ),
     )
     model: str = "openrouter:anthropic/claude-sonnet-4.5"
