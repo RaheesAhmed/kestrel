@@ -47,8 +47,14 @@ class Renderer:
     async def run(self, graph, payload: dict, config: dict) -> None:
         self._resume("supervisor · deciding…")
         try:
-            stream = graph.astream(payload, config, stream_mode=["messages", "custom"])
-            async for mode, data in stream:
+            stream = graph.astream(
+                payload,
+                config,
+                stream_mode=["messages", "custom"],
+                subgraphs=True,
+            )
+            async for item in stream:
+                _, mode, data = item if len(item) == 3 else (None, *item)
                 if mode == "custom":
                     self._event(data)
                 else:

@@ -11,12 +11,14 @@ from urllib.parse import urlparse
 
 import yaml
 from langchain_core.tools import tool
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from kestrel.config import get_settings
 
 
 class Scope(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     engagement: str = "unnamed"
     allowed_hosts: list[str] = Field(default_factory=list)
     schemes: list[str] = Field(default_factory=lambda: ["http", "https"])

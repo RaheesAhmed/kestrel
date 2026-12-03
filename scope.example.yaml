@@ -2,10 +2,10 @@ engagement: local-lab
 allowed_hosts:
   - localhost
   - 127.0.0.1
-allowed_schemes:
+schemes:
   - http
   - https
-allowed_methods:
+methods:
   - GET
   - HEAD
   - OPTIONS

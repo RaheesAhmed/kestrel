@@ -1,6 +1,7 @@
 """Scope guard behavior."""
 
 import pytest
+from pydantic import ValidationError
 
 from kestrel import config
 from kestrel.tools import scope as scope_mod
@@ -62,3 +63,13 @@ def test_check_scope_does_not_spend_budget(lab):
 def test_confirm_methods_default(lab):
     scope = scope_mod.load_scope()
     assert {"POST", "PUT", "PATCH", "DELETE"} <= set(scope.confirm_methods)
+
+
+def test_unknown_key_is_rejected(tmp_path):
+    path = tmp_path / "scope.yaml"
+    path.write_text(
+        "engagement: typo\nallowed_hosts: [localhost]\nallowed_methods: [GET]\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValidationError):
+        scope_mod.load_scope(path)

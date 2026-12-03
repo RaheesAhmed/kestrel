@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     temperature: float = 0.2
     max_steps: int = 8
     context_budget: int = 24_000
+    request_timeout: float = 20.0
     scope_path: Path = Path("scope.yaml")
     home: Path = Path(".kestrel")
 
