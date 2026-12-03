@@ -19,8 +19,8 @@
 
 > [!WARNING]
 > **Under construction.** The supervisor loop, scope guard, streaming CLI, findings
-> ledger and test suite work end to end. Tool coverage and packaging are still being
-> built, and interfaces may change without notice.
+> ledger and test suite work end to end. Tool coverage is still growing, and
+> interfaces may change without notice.
 
 ## Why another security agent
 
@@ -39,6 +39,13 @@ the boundary separate:
 
 ## Features
 
+- Expert role prompts: output contracts, evidence standard and severity rubric shared
+  by every specialist
+- Rolling-summary context middleware with tool-output shrinking against a token budget
+- Fallback model, request and LLM timeouts, retries and capped output tokens
+- Shared bounded HTTP client, parallel tool execution, and per-turn token/cost metering
+  with a `/usage` breakdown
+- Redacted traces: cookies, tokens and API keys are masked before they hit disk
 - Supervisor graph that hands each task to `recon`, `web`, `analyst` or `reporter`
 - Namespaced streaming so subagent tokens are labelled with their role
 - Reasoning models (Groq gpt-oss, OpenRouter reasoning) stream their thinking
@@ -51,13 +58,13 @@ the boundary separate:
 - OpenAPI/Swagger discovery and JavaScript bundle endpoint extraction
 - Approval gate: state-changing requests pause for an operator y/N before sending
 - SQLite checkpointing with `/threads` and `/resume` so sessions survive restarts
-- Per-thread JSONL trace of every route, tool call and result
+- Per-thread JSONL trace of every route, tool call and result, with secrets redacted
 - DNS lookups for A, AAAA, CNAME, MX, TXT and NS records
 - Findings ledger in JSONL with severity validation, plus JSON and SARIF exports
 - Markdown report writer
-- Context compaction against a token budget
 - Rich CLI: wordmark banner, spinner, interactive prompt with history, slash commands
-- 26 tests covering scope, approval, compaction, routing, sessions and the ledger
+- 59 tests covering scope, approval, summarization, routing, metering, sessions and
+  the ledger
 
 ## Quickstart
 
@@ -89,6 +96,22 @@ KESTREL_MODEL=ollama:llama3.2                          # no key
 `KESTREL_API_KEY` overrides any of them. For a self-hosted or OpenAI-compatible
 server, set `KESTREL_BASE_URL` and point the spec at `openai:`.
 
+Set a second model as a fallback. If the primary fails after its retries, the chain
+hands the same request to the fallback instead of aborting the run:
+
+```ini
+KESTREL_FAST_MODEL=groq:openai/gpt-oss-20b
+KESTREL_FALLBACK_MODEL=openai:gpt-4o-mini
+KESTREL_LLM_TIMEOUT=60
+KESTREL_LLM_RETRIES=2
+KESTREL_MAX_OUTPUT_TOKENS=4096
+```
+
+Set `KESTREL_PRICE_INPUT` and `KESTREL_PRICE_OUTPUT` (USD per million tokens) to
+price any model missing from the built-in table. Known models are priced
+automatically; the per-turn line shows input tokens, output tokens, estimated cost
+and elapsed time, and `/usage` breaks the total down by model.
+
 ## Usage
 
 ```bash
@@ -109,6 +132,7 @@ Inside the session:
 | `/findings` | list the ledger |
 | `/report` | print the latest report |
 | `/export` | write findings.json and findings.sarif |
+| `/usage` | token and cost totals by model |
 | `/threads` | list saved threads |
 | `/resume <id>` | switch to a saved thread |
 | `/trace` | show the session trace file |
@@ -160,6 +184,19 @@ Each specialist is its own LangGraph subgraph with a bound tool set. The supervi
 reads the transcript, picks one specialist, and the specialist returns to the
 supervisor when it stops calling tools. A step budget ends runaway loops.
 
+## Context and cost control
+
+Every model call passes through the same middleware. Tool outputs over 2,000
+characters are shrunk to head and tail excerpts. When the transcript exceeds
+`KESTREL_CONTEXT_BUDGET` tokens, older messages are folded into a rolling summary
+carried on the graph state, so long assessments stay inside the window without
+losing earlier findings or scope decisions. Summarisation calls are metered and
+traced like any other model call.
+
+Independent tool calls in one turn run concurrently. All outbound traffic shares a
+single client with connection limits, no redirect following, a request timeout and
+capped response bodies.
+
 ## Project layout
 
 ```text
@@ -171,13 +208,14 @@ src/kestrel/
   streaming.py     custom stream events for the CLI
   agents/          supervisor, worker subgraph, streaming tool node
   tools/           scope guard, http client, sessions, discovery, findings, report
-  context/         token estimation and compaction
+  context/         token estimation, tool shrinking, rolling-summary middleware
   prompts/         system prompt and one prompt per role
   cli/             banner, renderer, prompt, chat loop, commands
+  costs.py         model price table, usage meter, cost formatting
   exports.py       JSON and SARIF serialisation of the ledger
   sessions.py      thread index for /threads and /resume
-  trace.py         per-thread JSONL event trace
-tests/             scope, compaction, routing, models, ledger
+  trace.py         per-thread JSONL event trace with secret redaction
+tests/             scope, approval, summarization, routing, metering, ledger
 ```
 
 ## Development
@@ -198,6 +236,9 @@ uv run ruff check .
 - [x] Authentication and session testing tools
 - [x] OpenAPI and JavaScript bundle analysis
 - [x] JSON and SARIF export
+- [x] Expert prompts and rolling-summary context middleware
+- [x] Fallback model, retries, timeouts and usage/cost metering
+- [x] Redacted traces, parallel tools and CI
 - [x] Test suite for the core pieces
 - [ ] Packaging and a first tagged release
 
