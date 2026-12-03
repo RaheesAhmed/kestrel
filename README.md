@@ -41,6 +41,12 @@ the boundary separate:
 
 - Expert role prompts: output contracts, evidence standard and severity rubric shared
   by every specialist
+- Three-layer engagement memory: SQLite thread checkpoints, a rolling summary, and a
+  per-engagement long-term file (assets, lessons, episodes) injected as a capped brief
+  on the first turn
+- Memory tools: `recall_memory`, `remember_asset`, `remember_lesson`; a `finish` node
+  records each turn deterministically with no extra model call
+- Skill playbooks loaded on demand with `load_skill`, indexed per role in every prompt
 - Rolling-summary context middleware with tool-output shrinking against a token budget
 - Fallback model, request and LLM timeouts, retries and capped output tokens
 - Shared bounded HTTP client, parallel tool execution, and per-turn token/cost metering
@@ -63,8 +69,8 @@ the boundary separate:
 - Findings ledger in JSONL with severity validation, plus JSON and SARIF exports
 - Markdown report writer
 - Rich CLI: wordmark banner, spinner, interactive prompt with history, slash commands
-- 59 tests covering scope, approval, summarization, routing, metering, sessions and
-  the ledger
+- 80 tests covering scope, approval, summarization, memory, skills, routing, metering,
+  sessions and the ledger
 
 ## Quickstart
 
@@ -111,6 +117,9 @@ Set `KESTREL_PRICE_INPUT` and `KESTREL_PRICE_OUTPUT` (USD per million tokens) to
 price any model missing from the built-in table. Known models are priced
 automatically; the per-turn line shows input tokens, output tokens, estimated cost
 and elapsed time, and `/usage` breaks the total down by model.
+
+`KESTREL_MEMORY_BRIEF_TOKENS` caps the engagement brief injected on the first turn of a
+thread (default 600).
 
 ## Usage
 
@@ -182,7 +191,8 @@ to send; refuse and the agent receives a `DENIED` tool result and can try anothe
 
 Each specialist is its own LangGraph subgraph with a bound tool set. The supervisor
 reads the transcript, picks one specialist, and the specialist returns to the
-supervisor when it stops calling tools. A step budget ends runaway loops.
+supervisor when it stops calling tools. A step budget ends runaway loops. When the
+supervisor finishes, a `memory` node records the turn before the graph ends.
 
 ## Context and cost control
 
@@ -197,6 +207,31 @@ Independent tool calls in one turn run concurrently. All outbound traffic shares
 single client with connection limits, no redirect following, a request timeout and
 capped response bodies.
 
+## Memory
+
+Kestrel keeps three layers of memory per engagement:
+
+1. **Thread state** in SQLite checkpoints, so `/resume` continues exactly where the
+   session stopped.
+2. **Rolling summary** on graph state when the transcript outgrows the budget.
+3. **Engagement memory** in `.kestrel/memory/<engagement>.json`: host facts, lessons
+   from failed or ruled-out tests, and a short episode per turn. A capped brief is
+   injected once at the start of each thread and can be read in full with
+   `recall_memory`.
+
+The `finish` node writes an episode deterministically from the transcript — request,
+tools used with targets and status, outcome, and findings — so memory updates at no
+extra model cost. Writes are atomic, deduplicated, capped, and redacted; a corrupt file
+is quarantined and recreated.
+
+## Skills
+
+`src/kestrel/skills/` ships Markdown playbooks for headers, surface mapping, OpenAPI and
+JS discovery, authentication and sessions, XSS, SQLi, access control, SSRF, CSRF,
+GraphQL, false-positive triage and report evidence. Each role prompt lists only its own
+skills; the specialist loads one with `load_skill` when a test calls for it, keeping the
+base prompt small.
+
 ## Project layout
 
 ```text
@@ -208,6 +243,8 @@ src/kestrel/
   streaming.py     custom stream events for the CLI
   agents/          supervisor, worker subgraph, streaming tool node
   tools/           scope guard, http client, sessions, discovery, findings, report
+  memory/          engagement store, brief, deterministic capture, agent tools
+  skills/          Markdown playbooks and the load_skill tool
   context/         token estimation, tool shrinking, rolling-summary middleware
   prompts/         system prompt and one prompt per role
   cli/             banner, renderer, prompt, chat loop, commands
@@ -237,6 +274,8 @@ uv run ruff check .
 - [x] OpenAPI and JavaScript bundle analysis
 - [x] JSON and SARIF export
 - [x] Expert prompts and rolling-summary context middleware
+- [x] Three-layer engagement memory with a first-turn brief
+- [x] On-demand skill playbooks per role
 - [x] Fallback model, retries, timeouts and usage/cost metering
 - [x] Redacted traces, parallel tools and CI
 - [x] Test suite for the core pieces
