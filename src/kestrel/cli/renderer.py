@@ -207,10 +207,13 @@ class Renderer:
             self._end_text()
             self._pause()
             target = event.get("next")
-            note = str(event.get("note") or "")
+            note = str(event.get("note") or "").strip()
             if target == "finish":
+                if "\n" in note or len(note) > 160:
+                    note = "finished"
                 self.console.print(
-                    f"[k.muted]◆ supervisor[/k.muted] [k.faint]{note}[/k.faint]"
+                    f"[k.muted]◆ supervisor[/k.muted] "
+                    f"[k.faint]{note or 'finished'}[/k.faint]"
                 )
                 return
             self.console.print(

@@ -67,6 +67,26 @@ def test_response_is_rendered_as_markdown():
     assert "**bold**" not in output
 
 
+def test_finish_note_does_not_repeat_a_long_answer():
+    renderer, stream = make()
+    renderer._event(
+        {
+            "type": "route",
+            "next": "finish",
+            "note": "HTTP/1.1 200 OK\nserver: LiteSpeed\ncontent-type: text/html",
+        }
+    )
+    output = stream.getvalue()
+    assert "finished" in output
+    assert "LiteSpeed" not in output
+
+
+def test_short_finish_note_is_shown():
+    renderer, stream = make()
+    renderer._event({"type": "route", "next": "finish", "note": "Answer delivered."})
+    assert "Answer delivered." in stream.getvalue()
+
+
 def test_usage_is_metered_even_for_supervisor():
     METER.reset()
     renderer, _ = make()
