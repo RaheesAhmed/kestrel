@@ -4,13 +4,17 @@ import io
 
 from langchain_core.messages import AIMessageChunk
 from rich.console import Console
+from rich.theme import Theme
 
 from kestrel.cli.renderer import Renderer
+from kestrel.cli.theme import PALETTE
 
 
 def make() -> tuple[Renderer, io.StringIO]:
     stream = io.StringIO()
-    console = Console(file=stream, width=120, force_terminal=False)
+    console = Console(
+        theme=Theme(PALETTE), file=stream, width=120, force_terminal=False
+    )
     return Renderer(console), stream
 
 
