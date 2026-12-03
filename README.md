@@ -249,11 +249,6 @@ uv run pytest
 uv run ruff check .
 ```
 
-## Status
-
-Core assessment, memory, skills and safety controls are implemented. Next: a tagged
-release and broader tool coverage.
-
 ## Contributing
 
 Issues and pull requests are welcome, especially new tools that respect the scope
