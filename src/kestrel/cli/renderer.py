@@ -91,6 +91,8 @@ class Renderer:
             return
 
         role = _role_of(metadata)
+        if role == "supervisor":
+            return
         message_id = chunk.id or role
         if role != self.role or message_id != self.message_id:
             self._end_text()
