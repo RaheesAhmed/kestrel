@@ -8,8 +8,8 @@ import re
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from kestrel.config import get_settings
-from kestrel.context.compaction import compact
-from kestrel.models import build_model
+from kestrel.context.summarize import prepare, summary_block
+from kestrel.models import build_fallback, build_model
 from kestrel.prompts.loader import role_prompt
 from kestrel.state import AgentState
 from kestrel.streaming import emit
@@ -75,9 +75,17 @@ def _turn_start(messages: list) -> bool:
 
 
 def build_supervisor(scope: str, digest: str):
-    model = build_model("fast", temperature=0)
-    prompt = role_prompt("supervisor", scope, digest)
     settings = get_settings()
+    model = build_model("fast", temperature=0, max_tokens=600)
+    fallback = build_fallback("fast", temperature=0, max_tokens=600)
+    chain = model.with_fallbacks([fallback]) if fallback else model
+    summary_model = build_model(
+        "fast",
+        temperature=0,
+        max_tokens=settings.summary_tokens,
+        streaming=False,
+    )
+    prompt = role_prompt("supervisor", scope, digest)
 
     async def supervisor(state: AgentState) -> dict:
         raw = state.get("messages", [])
@@ -86,15 +94,22 @@ def build_supervisor(scope: str, digest: str):
             emit({"type": "route", "next": "finish", "note": "Step budget exhausted."})
             return {"next": "finish", "step": step, "note": "Step budget exhausted."}
 
-        messages = compact(raw, settings.context_budget)
-        route = await _decide(model, prompt, messages)
+        messages, summary = await prepare(
+            raw, settings.context_budget, state.get("summary", ""), summary_model
+        )
+        route = await _decide(chain, prompt + summary_block(summary), messages)
         if route is None:
             emit({"type": "route", "next": "finish", "note": "No valid route returned."})
-            return {"next": "finish", "step": step, "note": "No valid route returned."}
+            return {
+                "next": "finish",
+                "step": step,
+                "note": "No valid route returned.",
+                "summary": summary,
+            }
         if route["next"] == "finish":
             note = route["reason"] or "Done."
             emit({"type": "route", "next": "finish", "note": note})
-            return {"next": "finish", "step": step, "note": note}
+            return {"next": "finish", "step": step, "note": note, "summary": summary}
 
         task = HumanMessage(
             content=f"Task from supervisor: {route['instruction'] or route['reason']}"
@@ -111,6 +126,7 @@ def build_supervisor(scope: str, digest: str):
             "next": route["next"],
             "step": step,
             "note": route["reason"],
+            "summary": summary,
             "messages": [task],
         }
 

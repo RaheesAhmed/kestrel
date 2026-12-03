@@ -11,3 +11,4 @@ class AgentState(TypedDict, total=False):
     next: str
     step: int
     note: str
+    summary: str
