@@ -10,3 +10,9 @@ allowed_methods:
   - HEAD
   - OPTIONS
 allow_private: true
+# These methods pause and ask the operator before the request is sent.
+confirm_methods:
+  - POST
+  - PUT
+  - PATCH
+  - DELETE

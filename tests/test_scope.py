@@ -57,3 +57,8 @@ def test_check_scope_does_not_spend_budget(lab):
         assert scope_mod.check_scope.invoke(
             {"url": "http://localhost:8000/", "method": "GET"}
         ).startswith("ALLOWED")
+
+
+def test_confirm_methods_default(lab):
+    scope = scope_mod.load_scope()
+    assert {"POST", "PUT", "PATCH", "DELETE"} <= set(scope.confirm_methods)

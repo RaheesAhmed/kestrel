@@ -21,6 +21,9 @@ class Scope(BaseModel):
     allowed_hosts: list[str] = Field(default_factory=list)
     schemes: list[str] = Field(default_factory=lambda: ["http", "https"])
     methods: list[str] = Field(default_factory=lambda: ["GET", "HEAD", "OPTIONS"])
+    confirm_methods: list[str] = Field(
+        default_factory=lambda: ["POST", "PUT", "PATCH", "DELETE"]
+    )
     allow_private: bool = False
     max_requests_per_host: int = 200
 
@@ -41,6 +44,7 @@ def scope_text() -> str:
             f"allowed_hosts: {', '.join(scope.allowed_hosts) or 'none'}",
             f"schemes: {', '.join(scope.schemes)}",
             f"methods: {', '.join(scope.methods)}",
+            f"confirm_methods: {', '.join(scope.confirm_methods)}",
             f"private_addresses: {'allowed' if scope.allow_private else 'blocked'}",
             f"request_budget_per_host: {scope.max_requests_per_host}",
         ]

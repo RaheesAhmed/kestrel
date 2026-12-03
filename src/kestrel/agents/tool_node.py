@@ -1,10 +1,19 @@
-"""Tool execution node that reports every call and result to the stream."""
+"""Tool execution node with an approval gate for state-changing requests."""
 
 from __future__ import annotations
 
 from langchain_core.messages import ToolMessage
+from langgraph.types import interrupt
 
 from kestrel.streaming import emit
+from kestrel.tools.scope import load_scope
+
+
+def requires_approval(call: dict, confirm_methods: list[str]) -> bool:
+    if call["name"] != "http_request":
+        return False
+    method = str((call.get("args") or {}).get("method", "GET")).upper()
+    return method in {item.upper() for item in confirm_methods}
 
 
 def make_tools_node(role: str, tools: list):
@@ -12,22 +21,41 @@ def make_tools_node(role: str, tools: list):
 
     async def run_tools(state: dict) -> dict:
         message = state["messages"][-1]
+        calls = message.tool_calls
+        confirm = load_scope().confirm_methods
+        gated = [call for call in calls if requires_approval(call, confirm)]
+
+        approved = True
+        if gated:
+            approved = bool(
+                interrupt(
+                    {
+                        "kind": "approval",
+                        "calls": [
+                            {"name": call["name"], "args": call.get("args") or {}}
+                            for call in gated
+                        ],
+                    }
+                )
+            )
+
         outputs = []
-        for call in message.tool_calls:
+        for call in calls:
             name = call["name"]
             args = call.get("args") or {}
-            emit({"type": "tool_call", "role": role, "name": name, "args": args})
-
-            tool = registry.get(name)
-            if tool is None:
-                result = f"ERROR: unknown tool '{name}'"
+            denied = requires_approval(call, confirm) and not approved
+            if denied:
+                text = "DENIED: state-changing request rejected by the operator."
             else:
-                try:
-                    result = await tool.ainvoke(args)
-                except Exception as exc:  # noqa: BLE001
-                    result = f"ERROR: {type(exc).__name__}: {exc}"
-
-            text = str(result)
+                emit({"type": "tool_call", "role": role, "name": name, "args": args})
+                tool = registry.get(name)
+                if tool is None:
+                    text = f"ERROR: unknown tool '{name}'"
+                else:
+                    try:
+                        text = str(await tool.ainvoke(args))
+                    except Exception as exc:  # noqa: BLE001
+                        text = f"ERROR: {type(exc).__name__}: {exc}"
             emit({"type": "tool_result", "role": role, "name": name, "result": text})
             outputs.append(
                 ToolMessage(content=text, tool_call_id=call["id"], name=name)
