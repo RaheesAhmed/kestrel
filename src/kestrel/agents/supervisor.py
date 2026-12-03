@@ -65,18 +65,28 @@ async def _decide(model, prompt: str, messages: list) -> dict | None:
     return parse_route(text_of(retry.content))
 
 
+def _turn_start(messages: list) -> bool:
+    if not messages:
+        return False
+    last = messages[-1]
+    if not isinstance(last, HumanMessage):
+        return False
+    return not str(last.content).startswith("Task from supervisor:")
+
+
 def build_supervisor(scope: str, digest: str):
     model = build_model("fast", temperature=0)
     prompt = role_prompt("supervisor", scope, digest)
     settings = get_settings()
 
     async def supervisor(state: AgentState) -> dict:
-        step = state.get("step", 0) + 1
+        raw = state.get("messages", [])
+        step = 1 if _turn_start(raw) else state.get("step", 0) + 1
         if step > settings.max_steps:
             emit({"type": "route", "next": "finish", "note": "Step budget exhausted."})
             return {"next": "finish", "step": step, "note": "Step budget exhausted."}
 
-        messages = compact(state.get("messages", []), settings.context_budget)
+        messages = compact(raw, settings.context_budget)
         route = await _decide(model, prompt, messages)
         if route is None:
             emit({"type": "route", "next": "finish", "note": "No valid route returned."})

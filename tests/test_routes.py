@@ -1,6 +1,8 @@
 """Supervisor routing parser."""
 
-from kestrel.agents.supervisor import parse_route
+from langchain_core.messages import AIMessage, HumanMessage
+
+from kestrel.agents.supervisor import _turn_start, parse_route
 
 
 def test_plain_json():
@@ -20,3 +22,9 @@ def test_aliases_map_to_roles():
 def test_rejects_garbage():
     assert parse_route("I will now test the target.") is None
     assert parse_route('{"next": "unknown"}') is None
+
+
+def test_turn_start_detection():
+    assert _turn_start([HumanMessage(content="scan the lab")])
+    assert not _turn_start([HumanMessage(content="Task from supervisor: map it")])
+    assert not _turn_start([AIMessage(content="done")])
