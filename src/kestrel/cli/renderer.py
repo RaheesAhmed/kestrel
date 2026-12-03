@@ -25,6 +25,14 @@ def _role_of(metadata: dict) -> str:
     return root or str(metadata.get("langgraph_node") or "agent")
 
 
+def _reasoning(chunk: AIMessageChunk) -> str:
+    for key in ("reasoning_content", "reasoning"):
+        value = chunk.additional_kwargs.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
 class Renderer:
     def __init__(
         self,
@@ -41,6 +49,7 @@ class Renderer:
         self.live = False
         self.role: str | None = None
         self.message_id: str | None = None
+        self.phase: str | None = None
         self.streaming = False
         self.buffer = ""
 
@@ -85,34 +94,54 @@ class Renderer:
         self.console.print()
         self.streaming = False
         if self.buffer:
-            self._trace({"type": "message", "role": self.role, "text": self.buffer})
+            kind = "thinking" if self.phase == "thinking" else "message"
+            self._trace({"type": kind, "role": self.role, "text": self.buffer})
             self.buffer = ""
+        self.phase = None
+
+    def _begin(self, role: str, phase: str) -> None:
+        self._end_text()
+        self._pause()
+        self.phase = phase
+        style = _ROLE_STYLES.get(role, "k.accent")
+        self.console.print()
+        self.console.print(f"[{style}]▌ {role}[/{style}] [k.faint]· {phase}[/k.faint]")
+        self.streaming = True
 
     def _message(self, data) -> None:
         chunk, metadata = data
         if not isinstance(chunk, AIMessageChunk):
             return
-        text = text_of(chunk.content)
-        if not text:
-            return
-
         role = _role_of(metadata)
         if role == "supervisor":
             return
+
+        reasoning = _reasoning(chunk)
+        text = text_of(chunk.content)
+        if not reasoning and not text:
+            return
+
         message_id = chunk.id or role
         if role != self.role or message_id != self.message_id:
             self._end_text()
             self._pause()
             self.role = role
             self.message_id = message_id
-            style = _ROLE_STYLES.get(role, "k.accent")
-            self.console.print()
+
+        if reasoning:
+            if self.phase != "thinking":
+                self._begin(role, "thinking")
+            self.buffer += reasoning
             self.console.print(
-                f"[{style}]▌ {role}[/{style}] [k.faint]· response[/k.faint]"
+                reasoning, end="", style="k.faint", markup=False, highlight=False
             )
-            self.streaming = True
-        self.buffer += text
-        self.console.print(text, end="", markup=False, highlight=False, soft_wrap=True)
+        if text:
+            if self.phase != "response":
+                self._begin(role, "response")
+            self.buffer += text
+            self.console.print(
+                text, end="", markup=False, highlight=False, soft_wrap=True
+            )
 
     def _event(self, event: dict) -> None:
         self._trace(event)

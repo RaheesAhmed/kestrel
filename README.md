@@ -41,6 +41,8 @@ the boundary separate:
 
 - Supervisor graph that hands each task to `recon`, `web`, `analyst` or `reporter`
 - Namespaced streaming so subagent tokens are labelled with their role
+- Reasoning models (Groq gpt-oss, OpenRouter reasoning) stream their thinking
+  in a dimmed phase before the answer
 - Scope guard: host allowlist with wildcards, scheme/method allowlists, per-host
   request budget, private-address policy
 - Bounded HTTP client that never follows redirects and caps response bodies

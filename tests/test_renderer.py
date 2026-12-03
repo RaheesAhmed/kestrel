@@ -34,3 +34,18 @@ def test_worker_text_is_labelled():
     output = stream.getvalue()
     assert "recon" in output
     assert "mapping hosts" in output
+
+
+def test_reasoning_streams_before_answer():
+    renderer, stream = make()
+    metadata = {"langgraph_checkpoint_ns": "recon:x|agent:y", "langgraph_node": "agent"}
+    thinking = AIMessageChunk(
+        content="", additional_kwargs={"reasoning_content": "checking host"}, id="r1"
+    )
+    answer = AIMessageChunk(content="host is up", id="r1")
+    renderer._message((thinking, metadata))
+    renderer._message((answer, metadata))
+    renderer._end_text()
+    output = stream.getvalue()
+    assert "thinking" in output and "checking host" in output
+    assert "response" in output and "host is up" in output
