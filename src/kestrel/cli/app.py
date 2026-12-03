@@ -15,6 +15,7 @@ from kestrel.cli.chat import chat
 from kestrel.cli.prompt import make_session
 from kestrel.cli.theme import make_console
 from kestrel.config import get_settings
+from kestrel.exports import export_json, export_sarif
 from kestrel.graph import build_graph
 from kestrel.tools.findings import load_findings
 from kestrel.tools.scope import scope_text
@@ -114,6 +115,16 @@ def report_command() -> None:
         return
     console.print(Markdown(path.read_text(encoding="utf-8")))
     console.print(f"[grey58]{path}[/grey58]")
+
+
+@app.command("export")
+def export_command() -> None:
+    """Write findings.json and findings.sarif."""
+    console = make_console()
+    json_path = export_json()
+    sarif_path = export_sarif()
+    console.print(f"[white]{json_path}[/white]")
+    console.print(f"[white]{sarif_path}[/white]")
 
 
 def main() -> None:

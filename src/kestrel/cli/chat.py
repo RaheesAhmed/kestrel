@@ -15,6 +15,7 @@ from rich.table import Table
 
 from kestrel.cli.renderer import Renderer
 from kestrel.config import Settings, get_settings
+from kestrel.exports import export_json, export_sarif
 from kestrel.sessions import load_threads, remember_thread
 from kestrel.tools.findings import load_findings
 from kestrel.tools.scope import scope_text
@@ -41,6 +42,7 @@ def _help(console: Console) -> None:
         ("/scope", "show the engagement scope"),
         ("/findings", "list the findings ledger"),
         ("/report", "print the written report"),
+        ("/export", "write findings.json and findings.sarif"),
         ("/threads", "list saved threads"),
         ("/resume <id>", "switch to a saved thread"),
         ("/trace", "show the session trace file"),
@@ -94,6 +96,11 @@ def _report(console: Console) -> None:
     console.print(f"[k.faint]{path}[/k.faint]")
 
 
+def _export(console: Console) -> None:
+    console.print(f"[white]{export_json()}[/white]")
+    console.print(f"[white]{export_sarif()}[/white]")
+
+
 def _threads(console: Console, index_path, current: str) -> None:
     rows = load_threads(index_path)
     if not rows:
@@ -141,6 +148,8 @@ def _command(line: str, console: Console) -> None:
         _findings(console)
     elif name == "/report":
         _report(console)
+    elif name == "/export":
+        _export(console)
     elif name == "/clear":
         console.clear()
     else:

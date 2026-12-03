@@ -47,11 +47,13 @@ the boundary separate:
 - Scope guard: host allowlist with wildcards, scheme/method allowlists, per-host
   request budget, private-address policy
 - Bounded HTTP client that never follows redirects and caps response bodies
+- Authenticated session testing with an in-memory cookie jar (`session_request`)
+- OpenAPI/Swagger discovery and JavaScript bundle endpoint extraction
 - Approval gate: state-changing requests pause for an operator y/N before sending
 - SQLite checkpointing with `/threads` and `/resume` so sessions survive restarts
 - Per-thread JSONL trace of every route, tool call and result
 - DNS lookups for A, AAAA, CNAME, MX, TXT and NS records
-- Findings ledger in JSONL with severity validation
+- Findings ledger in JSONL with severity validation, plus JSON and SARIF exports
 - Markdown report writer
 - Context compaction against a token budget
 - Rich CLI: wordmark banner, spinner, interactive prompt with history, slash commands
@@ -95,6 +97,7 @@ uv run kestrel chat       # same, explicit
 uv run kestrel scope      # show the active scope
 uv run kestrel findings   # list the findings ledger
 uv run kestrel report     # print the written report
+uv run kestrel export     # write findings.json and findings.sarif
 ```
 
 Inside the session:
@@ -105,6 +108,7 @@ Inside the session:
 | `/scope` | show scope and its path |
 | `/findings` | list the ledger |
 | `/report` | print the latest report |
+| `/export` | write findings.json and findings.sarif |
 | `/threads` | list saved threads |
 | `/resume <id>` | switch to a saved thread |
 | `/trace` | show the session trace file |
@@ -166,10 +170,11 @@ src/kestrel/
   graph.py         supervisor graph assembly
   streaming.py     custom stream events for the CLI
   agents/          supervisor, worker subgraph, streaming tool node
-  tools/           scope guard, http, dns, findings, report
+  tools/           scope guard, http client, sessions, discovery, findings, report
   context/         token estimation and compaction
   prompts/         system prompt and one prompt per role
   cli/             banner, renderer, prompt, chat loop, commands
+  exports.py       JSON and SARIF serialisation of the ledger
   sessions.py      thread index for /threads and /resume
   trace.py         per-thread JSONL event trace
 tests/             scope, compaction, routing, models, ledger
@@ -190,10 +195,10 @@ uv run ruff check .
 - [x] Provider-agnostic model factory
 - [x] Session persistence with a SQLite checkpointer
 - [x] Human approval interrupts for state-changing requests
+- [x] Authentication and session testing tools
+- [x] OpenAPI and JavaScript bundle analysis
+- [x] JSON and SARIF export
 - [x] Test suite for the core pieces
-- [ ] Authentication and session testing tools
-- [ ] OpenAPI and JavaScript bundle analysis
-- [ ] JSON and SARIF export
 - [ ] Packaging and a first tagged release
 
 ## Contributing
