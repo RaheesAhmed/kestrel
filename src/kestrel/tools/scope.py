@@ -126,6 +126,12 @@ def authorize_host(host: str) -> tuple[bool, str]:
     return _evaluate(host, count=True)
 
 
+def host_in_scope(host: str) -> bool:
+    scope = load_scope()
+    host = (host or "").lower().rstrip(".")
+    return bool(host) and any(_match(pattern, host) for pattern in scope.allowed_hosts)
+
+
 @tool
 def check_scope(url: str, method: str = "GET") -> str:
     """Check whether a URL and HTTP method are inside the authorized scope.

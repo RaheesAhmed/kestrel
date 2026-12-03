@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from kestrel.config import get_settings
 from kestrel.context.summarize import prepare, summary_block
+from kestrel.memory import brief
 from kestrel.models import build_fallback, build_model
 from kestrel.prompts.loader import role_prompt
 from kestrel.state import AgentState
@@ -97,7 +98,15 @@ def build_supervisor(scope: str, digest: str):
         messages, summary = await prepare(
             raw, settings.context_budget, state.get("summary", ""), summary_model
         )
-        route = await _decide(chain, prompt + summary_block(summary), messages)
+        fresh = not state.get("brief_sent")
+        memory = brief() if fresh else ""
+        if memory:
+            emit({"type": "memory", "injected": True, "chars": len(memory)})
+        prompt_text = prompt + summary_block(summary)
+        if memory:
+            prompt_text += f"\n\n{memory}"
+        route = await _decide(chain, prompt_text, messages)
+        flag = {"brief_sent": True} if fresh else {}
         if route is None:
             emit({"type": "route", "next": "finish", "note": "No valid route returned."})
             return {
@@ -105,15 +114,25 @@ def build_supervisor(scope: str, digest: str):
                 "step": step,
                 "note": "No valid route returned.",
                 "summary": summary,
+                **flag,
             }
         if route["next"] == "finish":
             note = route["reason"] or "Done."
             emit({"type": "route", "next": "finish", "note": note})
-            return {"next": "finish", "step": step, "note": note, "summary": summary}
+            return {
+                "next": "finish",
+                "step": step,
+                "note": note,
+                "summary": summary,
+                **flag,
+            }
 
-        task = HumanMessage(
-            content=f"Task from supervisor: {route['instruction'] or route['reason']}"
+        task_text = (
+            f"Task from supervisor: {route['instruction'] or route['reason']}"
         )
+        if memory:
+            task_text += f"\n\nEngagement memory:\n{memory}"
+        task = HumanMessage(content=task_text)
         emit(
             {
                 "type": "route",
@@ -128,6 +147,7 @@ def build_supervisor(scope: str, digest: str):
             "note": route["reason"],
             "summary": summary,
             "messages": [task],
+            **flag,
         }
 
     return supervisor

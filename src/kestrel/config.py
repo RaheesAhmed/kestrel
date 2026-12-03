@@ -32,13 +32,14 @@ class Settings(BaseSettings):
     llm_retries: int = 2
     max_output_tokens: int = 4_096
     summary_tokens: int = 600
+    memory_brief_tokens: int = 600
     price_input: float = 0.0
     price_output: float = 0.0
     scope_path: Path = Path("scope.yaml")
     home: Path = Path(".kestrel")
 
     def ensure_dirs(self) -> None:
-        for child in ("sessions", "evidence"):
+        for child in ("sessions", "evidence", "memory"):
             (self.home / child).mkdir(parents=True, exist_ok=True)
 
     @property

@@ -3,6 +3,8 @@
 from functools import lru_cache
 from pathlib import Path
 
+from kestrel.skills.loader import index as skill_index
+
 _PROMPT_DIR = Path(__file__).parent
 
 
@@ -16,4 +18,11 @@ def system_prompt(scope_text: str, digest: str) -> str:
 
 
 def role_prompt(name: str, scope_text: str, digest: str) -> str:
-    return f"{system_prompt(scope_text, digest)}\n\n---\n\n{load(name)}"
+    text = f"{system_prompt(scope_text, digest)}\n\n---\n\n{load(name)}"
+    skills = skill_index(name)
+    if skills:
+        text += (
+            "\n\n## Skills\n\nLoad the matching skill with `load_skill` before a "
+            f"complex test:\n\n{skills}"
+        )
+    return text

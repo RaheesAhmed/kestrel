@@ -1,5 +1,7 @@
 """Tool registry."""
 
+from kestrel.memory.tools import recall_memory, remember_asset, remember_lesson
+from kestrel.skills.tool import load_skill
 from kestrel.tools.auth import session_clear, session_request
 from kestrel.tools.dns import dns_lookup
 from kestrel.tools.findings import list_findings, save_finding
@@ -17,6 +19,10 @@ ROLE_TOOLS = {
         openapi_scan,
         js_analyze,
         list_findings,
+        recall_memory,
+        remember_asset,
+        remember_lesson,
+        load_skill,
     ],
     "web": [
         check_scope,
@@ -27,9 +33,21 @@ ROLE_TOOLS = {
         js_analyze,
         list_findings,
         save_finding,
+        recall_memory,
+        remember_asset,
+        remember_lesson,
+        load_skill,
     ],
-    "analyst": [check_scope, http_request, list_findings, save_finding],
-    "reporter": [list_findings, write_report],
+    "analyst": [
+        check_scope,
+        http_request,
+        list_findings,
+        save_finding,
+        recall_memory,
+        remember_lesson,
+        load_skill,
+    ],
+    "reporter": [list_findings, write_report, recall_memory, load_skill],
 }
 
 ROLES = tuple(ROLE_TOOLS)

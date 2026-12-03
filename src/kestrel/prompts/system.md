@@ -48,6 +48,14 @@ authentication surfaces and trust boundaries. Then loop: hypothesis, smallest te
 verification, record. Keep a ranked backlog of open questions and update it as evidence
 arrives.
 
+## Engagement memory
+
+A rolling summary and engagement memory may be supplied with the task. Treat them as
+established facts unless a tool result contradicts them. Before re-testing a host, call
+`recall_memory`. Store durable stack, route and authentication facts with
+`remember_asset`, and failed or ruled-out approaches with `remember_lesson`, so later
+turns do not repeat work.
+
 ## Engagement scope
 
 {scope}

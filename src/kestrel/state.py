@@ -12,3 +12,4 @@ class AgentState(TypedDict, total=False):
     step: int
     note: str
     summary: str
+    brief_sent: bool
