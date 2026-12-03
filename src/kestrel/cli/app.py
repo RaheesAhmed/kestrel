@@ -17,6 +17,7 @@ from kestrel.cli.theme import make_console
 from kestrel.config import get_settings
 from kestrel.exports import export_json, export_sarif
 from kestrel.graph import build_graph
+from kestrel.tools.client import aclose
 from kestrel.tools.findings import load_findings
 from kestrel.tools.scope import scope_text
 
@@ -39,7 +40,10 @@ async def _run(console, settings) -> None:
     database = settings.home / "checkpoints.db"
     async with AsyncSqliteSaver.from_conn_string(str(database)) as saver:
         graph = build_graph(checkpointer=saver)
-        await chat(console, graph, make_session(settings.home / "history"), settings)
+        try:
+            await chat(console, graph, make_session(settings.home / "history"), settings)
+        finally:
+            await aclose()
 
 
 def _session() -> None:
@@ -47,6 +51,17 @@ def _session() -> None:
     settings = get_settings()
     show_banner(console, settings)
     settings.ensure_dirs()
+    try:
+        scope_text()
+    except ValueError as exc:
+        console.print(
+            Panel(
+                f"{exc}\n\n{settings.scope_path.resolve()}",
+                title="[red]invalid scope file[/red]",
+                border_style="red",
+            )
+        )
+        raise typer.Exit(1) from exc
     try:
         asyncio.run(_run(console, settings))
     except (RuntimeError, ValueError) as exc:

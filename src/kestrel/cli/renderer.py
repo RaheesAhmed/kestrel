@@ -11,6 +11,7 @@ from rich.live import Live
 from rich.markdown import Markdown
 from rich.text import Text
 
+from kestrel.costs import METER, model_label
 from kestrel.text import text_of
 from kestrel.trace import Tracer
 
@@ -57,6 +58,7 @@ class Renderer:
         self.buffer = ""
         self.view: Live | None = None
         self.rendered_at = 0.0
+        self.usage_seen: dict[str, tuple[int, int]] = {}
 
     async def run(self, graph, payload: dict, config: dict) -> None:
         self._resume("supervisor · deciding…")
@@ -136,11 +138,32 @@ class Renderer:
         self.rendered_at = now
         self.view.update(Markdown(self.buffer))
 
+    def _usage(self, chunk: AIMessageChunk, role: str) -> None:
+        usage = getattr(chunk, "usage_metadata", None)
+        if not usage:
+            return
+        key = chunk.id or role
+        input_tokens = int(usage.get("input_tokens") or 0)
+        output_tokens = int(usage.get("output_tokens") or 0)
+        prev_in, prev_out = self.usage_seen.get(key, (0, 0))
+        if input_tokens > prev_in or output_tokens > prev_out:
+            label = model_label("fast" if role == "supervisor" else "primary")
+            METER.record(
+                label,
+                max(0, input_tokens - prev_in),
+                max(0, output_tokens - prev_out),
+            )
+            self.usage_seen[key] = (
+                max(prev_in, input_tokens),
+                max(prev_out, output_tokens),
+            )
+
     def _message(self, data) -> None:
         chunk, metadata = data
         if not isinstance(chunk, AIMessageChunk):
             return
         role = _role_of(metadata)
+        self._usage(chunk, role)
         if role == "supervisor":
             return
 

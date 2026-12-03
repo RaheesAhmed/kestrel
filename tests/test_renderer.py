@@ -8,6 +8,7 @@ from rich.theme import Theme
 
 from kestrel.cli.renderer import Renderer
 from kestrel.cli.theme import PALETTE
+from kestrel.costs import METER
 
 
 def make() -> tuple[Renderer, io.StringIO]:
@@ -64,3 +65,27 @@ def test_response_is_rendered_as_markdown():
     output = stream.getvalue()
     assert "bold" in output and "code" in output
     assert "**bold**" not in output
+
+
+def test_usage_is_metered_even_for_supervisor():
+    METER.reset()
+    renderer, _ = make()
+    worker = {"langgraph_checkpoint_ns": "web:x|agent:y", "langgraph_node": "agent"}
+    boss = {"langgraph_checkpoint_ns": "supervisor:x", "langgraph_node": "supervisor"}
+    reply = AIMessageChunk(
+        content="hi",
+        id="w1",
+        usage_metadata={"input_tokens": 100, "output_tokens": 20, "total_tokens": 120},
+    )
+    route = AIMessageChunk(
+        content='{"next": "finish"}',
+        id="s1",
+        usage_metadata={"input_tokens": 50, "output_tokens": 5, "total_tokens": 55},
+    )
+    renderer._message((reply, worker))
+    renderer._message((route, boss))
+    renderer._end_text()
+    totals = METER.totals()
+    assert totals.input_tokens == 150
+    assert totals.output_tokens == 25
+    METER.reset()

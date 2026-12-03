@@ -23,10 +23,17 @@ class Settings(BaseSettings):
     model_provider: str = "openrouter"
     base_url: str = ""
     fast_model: str = ""
+    fallback_model: str = ""
     temperature: float = 0.2
     max_steps: int = 8
     context_budget: int = 24_000
     request_timeout: float = 20.0
+    llm_timeout: float = 60.0
+    llm_retries: int = 2
+    max_output_tokens: int = 4_096
+    summary_tokens: int = 600
+    price_input: float = 0.0
+    price_output: float = 0.0
     scope_path: Path = Path("scope.yaml")
     home: Path = Path(".kestrel")
 

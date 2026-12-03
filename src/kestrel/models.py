@@ -72,13 +72,18 @@ def build_model(
     *,
     temperature: float | None = None,
     max_tokens: int | None = None,
+    streaming: bool = True,
+    spec: str | None = None,
 ) -> BaseChatModel:
     settings = get_settings()
-    provider, name = split_spec(settings.model, settings.model_provider)
-    if role == "fast" and settings.fast_model:
-        provider, name = split_spec(
-            settings.fast_model, settings.model_provider or provider or ""
-        )
+    if spec:
+        provider, name = split_spec(spec, settings.model_provider)
+    else:
+        provider, name = split_spec(settings.model, settings.model_provider)
+        if role == "fast" and settings.fast_model:
+            provider, name = split_spec(
+                settings.fast_model, settings.model_provider or provider or ""
+            )
 
     options: dict = {}
     key = api_key_for(provider, settings)
@@ -86,12 +91,42 @@ def build_model(
         options["api_key"] = key
     if settings.base_url:
         options["base_url"] = settings.base_url
-    if max_tokens is not None:
-        options["max_tokens"] = max_tokens
+    options["max_tokens"] = max_tokens or settings.max_output_tokens
+    options["timeout"] = settings.llm_timeout
+    options["max_retries"] = settings.llm_retries
+    if not streaming:
+        options["disable_streaming"] = True
     if provider == "openrouter":
         options["app_title"] = "Kestrel"
         options["app_url"] = "https://localhost"
 
+    try:
+        return _init(name, provider, temperature, options)
+    except TypeError:
+        for unsupported in ("timeout", "max_retries", "max_tokens", "disable_streaming"):
+            options.pop(unsupported, None)
+        return _init(name, provider, temperature, options)
+
+
+def build_fallback(
+    role: str = "primary",
+    *,
+    temperature: float | None = None,
+    max_tokens: int | None = None,
+) -> BaseChatModel | None:
+    settings = get_settings()
+    if not settings.fallback_model:
+        return None
+    return build_model(
+        role,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        spec=settings.fallback_model,
+    )
+
+
+def _init(name: str, provider: str | None, temperature: float | None, options: dict):
+    settings = get_settings()
     try:
         return init_chat_model(
             name,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 import uuid
 
 from langchain_core.messages import HumanMessage
@@ -15,6 +16,7 @@ from rich.table import Table
 
 from kestrel.cli.renderer import Renderer
 from kestrel.config import Settings, get_settings
+from kestrel.costs import METER, delta, format_usage
 from kestrel.exports import export_json, export_sarif
 from kestrel.sessions import load_threads, remember_thread
 from kestrel.tools.findings import load_findings
@@ -43,6 +45,7 @@ def _help(console: Console) -> None:
         ("/findings", "list the findings ledger"),
         ("/report", "print the written report"),
         ("/export", "write findings.json and findings.sarif"),
+        ("/usage", "show token and cost totals"),
         ("/threads", "list saved threads"),
         ("/resume <id>", "switch to a saved thread"),
         ("/trace", "show the session trace file"),
@@ -101,6 +104,32 @@ def _export(console: Console) -> None:
     console.print(f"[white]{export_sarif()}[/white]")
 
 
+def _usage(console: Console) -> None:
+    totals = METER.totals()
+    if not totals.calls:
+        console.print("[k.muted]no model calls recorded yet[/k.muted]")
+        return
+    table = Table(box=None, pad_edge=False, header_style="k.muted")
+    for column in ("model", "calls", "input", "output", "cost"):
+        table.add_column(column, justify="right" if column != "model" else "left")
+    for model, usage in METER.by_model.items():
+        table.add_row(
+            model,
+            str(usage.calls),
+            f"{usage.input_tokens:,}",
+            f"{usage.output_tokens:,}",
+            f"${usage.cost:.4f}",
+        )
+    table.add_row(
+        "[bold]total[/bold]",
+        str(totals.calls),
+        f"{totals.input_tokens:,}",
+        f"{totals.output_tokens:,}",
+        f"${totals.cost:.4f}",
+    )
+    console.print(table)
+
+
 def _threads(console: Console, index_path, current: str) -> None:
     rows = load_threads(index_path)
     if not rows:
@@ -150,6 +179,8 @@ def _command(line: str, console: Console) -> None:
         _report(console)
     elif name == "/export":
         _export(console)
+    elif name == "/usage":
+        _usage(console)
     elif name == "/clear":
         console.clear()
     else:
@@ -237,6 +268,8 @@ async def chat(
         tracer.write({"type": "user", "text": line})
         payload = {"messages": [HumanMessage(content=line)]}
         config = {"configurable": {"thread_id": thread}, "recursion_limit": 80}
+        before = METER.totals()
+        started = time.monotonic()
         try:
             while True:
                 await renderer.run(graph, payload, config)
@@ -254,5 +287,19 @@ async def chat(
                 payload = Command(resume=approved)
         except KeyboardInterrupt:
             console.print("[yellow]interrupted[/yellow]")
+
+        used = delta(before, METER.totals())
+        if used.calls:
+            elapsed = time.monotonic() - started
+            console.print(f"[k.faint]{format_usage(used, elapsed)}[/k.faint]")
+            tracer.write(
+                {
+                    "type": "usage",
+                    "input": used.input_tokens,
+                    "output": used.output_tokens,
+                    "cost": round(used.cost, 6),
+                    "seconds": round(elapsed, 1),
+                }
+            )
 
     console.print("[k.muted]bye[/k.muted]")

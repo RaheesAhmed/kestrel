@@ -27,3 +27,18 @@ def test_remember_thread_dedupes(tmp_path):
     rows = load_threads(path)
     assert [row["id"] for row in rows] == ["abc", "def"]
     assert rows[0]["title"] == "scan the lab again"
+
+
+def test_trace_redacts_secrets(tmp_path):
+    tracer = Tracer(tmp_path / "trace.jsonl")
+    tracer.write(
+        {
+            "type": "tool_call",
+            "args": {"headers": {"Authorization": "Bearer supersecret", "Accept": "*/*"}},
+        }
+    )
+    tracer.write({"type": "tool_result", "result": "set-cookie: sid=abc123"})
+    text = tracer.path.read_text(encoding="utf-8")
+    assert "supersecret" not in text
+    assert "sid=abc123" not in text
+    assert "*/*" in text
