@@ -8,9 +8,11 @@ from langgraph.types import interrupt
 from kestrel.streaming import emit
 from kestrel.tools.scope import load_scope
 
+REQUEST_TOOLS = {"http_request", "session_request"}
+
 
 def requires_approval(call: dict, confirm_methods: list[str]) -> bool:
-    if call["name"] != "http_request":
+    if call["name"] not in REQUEST_TOOLS:
         return False
     method = str((call.get("args") or {}).get("method", "GET")).upper()
     return method in {item.upper() for item in confirm_methods}

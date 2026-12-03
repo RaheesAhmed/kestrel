@@ -55,9 +55,11 @@ def test_requires_approval_only_for_gated_methods():
     post = {"name": "http_request", "args": {"method": "post"}}
     get = {"name": "http_request", "args": {"method": "GET"}}
     dns = {"name": "dns_lookup", "args": {"method": "POST"}}
+    session = {"name": "session_request", "args": {"method": "DELETE"}}
     assert requires_approval(post, confirm)
     assert not requires_approval(get, confirm)
     assert not requires_approval(dns, confirm)
+    assert requires_approval(session, confirm)
 
 
 async def test_post_waits_for_approval(lab):
