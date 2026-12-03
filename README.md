@@ -43,6 +43,7 @@ the boundary separate:
 - Namespaced streaming so subagent tokens are labelled with their role
 - Reasoning models (Groq gpt-oss, OpenRouter reasoning) stream their thinking
   in a dimmed phase before the answer
+- Answers render as live Markdown while they stream, then reprint as a clean block
 - Scope guard: host allowlist with wildcards, scheme/method allowlists, per-host
   request budget, private-address policy
 - Bounded HTTP client that never follows redirects and caps response bodies

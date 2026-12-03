@@ -53,3 +53,14 @@ def test_reasoning_streams_before_answer():
     output = stream.getvalue()
     assert "thinking" in output and "checking host" in output
     assert "response" in output and "host is up" in output
+
+
+def test_response_is_rendered_as_markdown():
+    renderer, stream = make()
+    metadata = {"langgraph_checkpoint_ns": "web:x|agent:y", "langgraph_node": "agent"}
+    chunk = AIMessageChunk(content="**bold** and `code`", id="md")
+    renderer._message((chunk, metadata))
+    renderer._end_text()
+    output = stream.getvalue()
+    assert "bold" in output and "code" in output
+    assert "**bold**" not in output

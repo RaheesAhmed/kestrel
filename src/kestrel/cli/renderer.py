@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import time
 
 from langchain_core.messages import AIMessageChunk
 from rich.console import Console
+from rich.live import Live
+from rich.markdown import Markdown
 from rich.text import Text
 
 from kestrel.text import text_of
@@ -52,6 +55,8 @@ class Renderer:
         self.phase: str | None = None
         self.streaming = False
         self.buffer = ""
+        self.view: Live | None = None
+        self.rendered_at = 0.0
 
     async def run(self, graph, payload: dict, config: dict) -> None:
         self._resume("supervisor · deciding…")
@@ -91,8 +96,13 @@ class Renderer:
     def _end_text(self) -> None:
         if not self.streaming:
             return
-        self.console.print()
         self.streaming = False
+        if self.view is not None:
+            self.view.stop()
+            self.view = None
+            self.console.print(Markdown(self.buffer))
+        else:
+            self.console.print()
         if self.buffer:
             kind = "thinking" if self.phase == "thinking" else "message"
             self._trace({"type": kind, "role": self.role, "text": self.buffer})
@@ -107,6 +117,24 @@ class Renderer:
         self.console.print()
         self.console.print(f"[{style}]▌ {role}[/{style}] [k.faint]· {phase}[/k.faint]")
         self.streaming = True
+        if phase == "response":
+            self.view = Live(
+                Markdown(""),
+                console=self.console,
+                refresh_per_second=20,
+                transient=True,
+                vertical_overflow="visible",
+            )
+            self.view.start()
+
+    def _paint(self) -> None:
+        if self.view is None:
+            return
+        now = time.monotonic()
+        if now - self.rendered_at < 0.1:
+            return
+        self.rendered_at = now
+        self.view.update(Markdown(self.buffer))
 
     def _message(self, data) -> None:
         chunk, metadata = data
@@ -139,9 +167,12 @@ class Renderer:
             if self.phase != "response":
                 self._begin(role, "response")
             self.buffer += text
-            self.console.print(
-                text, end="", markup=False, highlight=False, soft_wrap=True
-            )
+            if self.view is not None:
+                self._paint()
+            else:
+                self.console.print(
+                    text, end="", markup=False, highlight=False, soft_wrap=True
+                )
 
     def _event(self, event: dict) -> None:
         self._trace(event)

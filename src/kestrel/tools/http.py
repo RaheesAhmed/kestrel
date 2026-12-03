@@ -56,7 +56,8 @@ async def http_request(
     ]
     lines.extend(f"{key}: {value}" for key, value in list(response.headers.items())[:40])
     size = len(response.content)
-    suffix = " (truncated)" if size > len(raw) else ""
+    visible = min(len(raw), DISPLAY_BODY)
+    suffix = " (truncated)" if size > visible else ""
     lines.append(f"body: {size} bytes{suffix}")
     if shown.strip():
         lines.extend(["", shown])
