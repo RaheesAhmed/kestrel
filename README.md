@@ -5,35 +5,24 @@
 </p>
 
 <p align="center">
-  <a href="#roadmap"><img alt="status" src="https://img.shields.io/badge/status-under%20construction-orange"></a>
   <img alt="python" src="https://img.shields.io/badge/python-3.11%2B-3776AB">
   <img alt="langgraph" src="https://img.shields.io/badge/langgraph-1.x-1C3C3C">
   <img alt="uv" src="https://img.shields.io/badge/uv-managed-DE5FE9">
 </p>
 
 <p align="center">
-  Multi-agent web security assessment in your terminal.<br>
-  A LangGraph supervisor routes work to four specialists. Every request passes a
-  deterministic scope guard. Every message, tool call and result streams to the CLI.
+  Multi-agent web security assessment built on LangGraph.<br>
+  A supervisor routes work to four specialists. Every request passes a deterministic
+  scope guard, and every finding is backed by a reproducing request.
 </p>
 
-> [!WARNING]
-> **Under construction.** The supervisor loop, scope guard, streaming CLI, findings
-> ledger and test suite work end to end. Tool coverage is still growing, and
-> interfaces may change without notice.
+## Design
 
-## Why another security agent
-
-Most "AI pentesters" are a chat box with a system prompt. Kestrel keeps the model and
-the boundary separate:
-
-- **Authorization is code, not a prompt.** Tools check the engagement scope before a
-  packet leaves the machine. If the model asks for an out-of-scope host, the tool
-  refuses and the agent sees the refusal.
-- **Evidence over vibes.** Findings are written to a ledger only after a reproducing
-  request. The report is generated from the ledger.
-- **Nothing hidden.** Supervisor routing, subagent output, tool arguments and tool
-  results are all rendered while they happen.
+- **Authorization is enforced in code.** Tools check the engagement scope before a
+  packet leaves the machine. Out-of-scope requests are refused and the refusal is
+  returned to the agent.
+- **Evidence over confidence.** Findings enter the ledger only after a reproducing
+  request. Reports are generated from the ledger.
 - **Provider-agnostic.** OpenRouter, OpenAI, Anthropic, Google, Groq, Ollama or any
   OpenAI-compatible endpoint, selected by one setting.
 
@@ -238,14 +227,14 @@ src/kestrel/
   models.py        provider-agnostic model factory
   state.py         shared graph state
   graph.py         supervisor graph assembly
-  streaming.py     custom stream events for the CLI
+  streaming.py     custom stream events
   agents/          supervisor, worker subgraph, streaming tool node
   tools/           scope guard, http client, sessions, discovery, findings, report
   memory/          engagement store, brief, deterministic capture, agent tools
   skills/          Markdown playbooks and the load_skill tool
   context/         token estimation, tool shrinking, rolling-summary middleware
   prompts/         system prompt and one prompt per role
-  cli/             banner, renderer, prompt, chat loop, commands
+  cli/             terminal interface and commands
   costs.py         model price table, usage meter, cost formatting
   exports.py       JSON and SARIF serialisation of the ledger
   sessions.py      thread index for /threads and /resume
@@ -260,24 +249,10 @@ uv run pytest
 uv run ruff check .
 ```
 
-## Roadmap
+## Status
 
-- [x] Supervisor and four specialist subgraphs with streamed output
-- [x] Deterministic scope guard and bounded HTTP client
-- [x] Findings ledger and report writer
-- [x] Provider-agnostic model factory
-- [x] Session persistence with a SQLite checkpointer
-- [x] Human approval interrupts for state-changing requests
-- [x] Authentication and session testing tools
-- [x] OpenAPI and JavaScript bundle analysis
-- [x] JSON and SARIF export
-- [x] Expert prompts and rolling-summary context middleware
-- [x] Three-layer engagement memory with a first-turn brief
-- [x] On-demand skill playbooks per role
-- [x] Fallback model, retries, timeouts and usage/cost metering
-- [x] Redacted traces, parallel tools and CI
-- [x] Test suite for the core pieces
-- [ ] Packaging and a first tagged release
+Core assessment, memory, skills and safety controls are implemented. Next: a tagged
+release and broader tool coverage.
 
 ## Contributing
 
