@@ -44,12 +44,15 @@ the boundary separate:
 - Scope guard: host allowlist with wildcards, scheme/method allowlists, per-host
   request budget, private-address policy
 - Bounded HTTP client that never follows redirects and caps response bodies
+- Approval gate: state-changing requests pause for an operator y/N before sending
+- SQLite checkpointing with `/threads` and `/resume` so sessions survive restarts
+- Per-thread JSONL trace of every route, tool call and result
 - DNS lookups for A, AAAA, CNAME, MX, TXT and NS records
 - Findings ledger in JSONL with severity validation
 - Markdown report writer
 - Context compaction against a token budget
 - Rich CLI: wordmark banner, spinner, interactive prompt with history, slash commands
-- 21 tests covering scope, compaction, routing and the ledger
+- 26 tests covering scope, approval, compaction, routing, sessions and the ledger
 
 ## Quickstart
 
@@ -99,6 +102,9 @@ Inside the session:
 | `/scope` | show scope and its path |
 | `/findings` | list the ledger |
 | `/report` | print the latest report |
+| `/threads` | list saved threads |
+| `/resume <id>` | switch to a saved thread |
+| `/trace` | show the session trace file |
 | `/new` | start a fresh thread |
 | `/clear` | clear the screen |
 | `/exit` | leave |
@@ -116,11 +122,15 @@ schemes: [https]
 methods: [GET, HEAD, OPTIONS]
 allow_private: false
 max_requests_per_host: 200
+confirm_methods: [POST, PUT, PATCH, DELETE]
 ```
 
 Before each request the tools check the host against the allowlist, enforce the scheme
 and method lists, refuse private or loopback addresses unless `allow_private` is true,
 and stop after the per-host budget. Denials are returned to the agent as tool output.
+
+Requests using a `confirm_methods` method pause the graph and ask the operator. Approve
+to send; refuse and the agent receives a `DENIED` tool result and can try another path.
 
 ## Architecture
 
@@ -157,6 +167,8 @@ src/kestrel/
   context/         token estimation and compaction
   prompts/         system prompt and one prompt per role
   cli/             banner, renderer, prompt, chat loop, commands
+  sessions.py      thread index for /threads and /resume
+  trace.py         per-thread JSONL event trace
 tests/             scope, compaction, routing, models, ledger
 ```
 
@@ -173,11 +185,11 @@ uv run ruff check .
 - [x] Deterministic scope guard and bounded HTTP client
 - [x] Findings ledger and report writer
 - [x] Provider-agnostic model factory
+- [x] Session persistence with a SQLite checkpointer
+- [x] Human approval interrupts for state-changing requests
 - [x] Test suite for the core pieces
-- [ ] Session persistence with a SQLite checkpointer
 - [ ] Authentication and session testing tools
 - [ ] OpenAPI and JavaScript bundle analysis
-- [ ] Human approval interrupts for state-changing requests
 - [ ] JSON and SARIF export
 - [ ] Packaging and a first tagged release
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 
 import typer
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.table import Table
@@ -33,13 +34,20 @@ _SEVERITY = {
 }
 
 
+async def _run(console, settings) -> None:
+    database = settings.home / "checkpoints.db"
+    async with AsyncSqliteSaver.from_conn_string(str(database)) as saver:
+        graph = build_graph(checkpointer=saver)
+        await chat(console, graph, make_session(settings.home / "history"), settings)
+
+
 def _session() -> None:
     console = make_console()
     settings = get_settings()
     show_banner(console, settings)
     settings.ensure_dirs()
     try:
-        graph = build_graph()
+        asyncio.run(_run(console, settings))
     except (RuntimeError, ValueError) as exc:
         console.print(
             Panel(
@@ -49,8 +57,6 @@ def _session() -> None:
             )
         )
         raise typer.Exit(1) from exc
-    try:
-        asyncio.run(chat(console, graph, make_session(settings.home / "history")))
     except KeyboardInterrupt:
         console.print("[grey58]bye[/grey58]")
 

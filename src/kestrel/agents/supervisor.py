@@ -66,7 +66,7 @@ async def _decide(model, prompt: str, messages: list) -> dict | None:
 
 
 def build_supervisor(scope: str, digest: str):
-    model = build_model(temperature=0)
+    model = build_model("fast", temperature=0)
     prompt = role_prompt("supervisor", scope, digest)
     settings = get_settings()
 

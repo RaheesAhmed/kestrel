@@ -9,6 +9,7 @@ from rich.console import Console
 from rich.text import Text
 
 from kestrel.text import text_of
+from kestrel.trace import Tracer
 
 _ROLE_STYLES = {
     "recon": "k.recon",
@@ -25,9 +26,15 @@ def _role_of(metadata: dict) -> str:
 
 
 class Renderer:
-    def __init__(self, console: Console, verbose: bool = False) -> None:
+    def __init__(
+        self,
+        console: Console,
+        verbose: bool = False,
+        tracer: Tracer | None = None,
+    ) -> None:
         self.console = console
         self.verbose = verbose
+        self.tracer = tracer
         self.status = console.status(
             "[k.muted]supervisor · deciding…[/k.muted]", spinner="dots12"
         )
@@ -35,6 +42,7 @@ class Renderer:
         self.role: str | None = None
         self.message_id: str | None = None
         self.streaming = False
+        self.buffer = ""
 
     async def run(self, graph, payload: dict, config: dict) -> None:
         self._resume("supervisor · deciding…")
@@ -50,6 +58,10 @@ class Renderer:
             self._pause()
             self.console.print()
 
+    def _trace(self, event: dict) -> None:
+        if self.tracer is not None:
+            self.tracer.write(event)
+
     def _resume(self, label: str) -> None:
         self.status.update(f"[k.muted]{label}[/k.muted]")
         if not self.live:
@@ -62,9 +74,13 @@ class Renderer:
             self.live = False
 
     def _end_text(self) -> None:
-        if self.streaming:
-            self.console.print()
-            self.streaming = False
+        if not self.streaming:
+            return
+        self.console.print()
+        self.streaming = False
+        if self.buffer:
+            self._trace({"type": "message", "role": self.role, "text": self.buffer})
+            self.buffer = ""
 
     def _message(self, data) -> None:
         chunk, metadata = data
@@ -87,9 +103,11 @@ class Renderer:
                 f"[{style}]▌ {role}[/{style}] [k.faint]· response[/k.faint]"
             )
             self.streaming = True
+        self.buffer += text
         self.console.print(text, end="", markup=False, highlight=False, soft_wrap=True)
 
     def _event(self, event: dict) -> None:
+        self._trace(event)
         kind = event.get("type")
         role = str(event.get("role") or "")
         style = _ROLE_STYLES.get(role, "k.accent")
