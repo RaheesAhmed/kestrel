@@ -39,38 +39,36 @@ the boundary separate:
 
 ## Features
 
-- Expert role prompts: output contracts, evidence standard and severity rubric shared
-  by every specialist
-- Three-layer engagement memory: SQLite thread checkpoints, a rolling summary, and a
-  per-engagement long-term file (assets, lessons, episodes) injected as a capped brief
-  on the first turn
-- Memory tools: `recall_memory`, `remember_asset`, `remember_lesson`; a `finish` node
-  records each turn deterministically with no extra model call
-- Skill playbooks loaded on demand with `load_skill`, indexed per role in every prompt
-- Rolling-summary context middleware with tool-output shrinking against a token budget
-- Fallback model, request and LLM timeouts, retries and capped output tokens
-- Shared bounded HTTP client, parallel tool execution, and per-turn token/cost metering
-  with a `/usage` breakdown
-- Redacted traces: cookies, tokens and API keys are masked before they hit disk
-- Supervisor graph that hands each task to `recon`, `web`, `analyst` or `reporter`
-- Namespaced streaming so subagent tokens are labelled with their role
-- Reasoning models (Groq gpt-oss, OpenRouter reasoning) stream their thinking
-  in a dimmed phase before the answer
-- Answers render as live Markdown while they stream, then reprint as a clean block
-- Scope guard: host allowlist with wildcards, scheme/method allowlists, per-host
-  request budget, private-address policy
-- Bounded HTTP client that never follows redirects and caps response bodies
-- Authenticated session testing with an in-memory cookie jar (`session_request`)
-- OpenAPI/Swagger discovery and JavaScript bundle endpoint extraction
-- Approval gate: state-changing requests pause for an operator y/N before sending
-- SQLite checkpointing with `/threads` and `/resume` so sessions survive restarts
-- Per-thread JSONL trace of every route, tool call and result, with secrets redacted
-- DNS lookups for A, AAAA, CNAME, MX, TXT and NS records
-- Findings ledger in JSONL with severity validation, plus JSON and SARIF exports
-- Markdown report writer
-- Rich CLI: wordmark banner, spinner, interactive prompt with history, slash commands
-- 80 tests covering scope, approval, summarization, memory, skills, routing, metering,
-  sessions and the ledger
+**Authorization and safety**
+
+- Deterministic scope guard: host allowlist with wildcards, scheme and method lists,
+  per-host request budget, private-address policy. Denials are returned to the agent.
+- Operator approval gate: state-changing requests pause the graph until approved.
+- Bounded HTTP client: no redirect following, response caps, request timeouts.
+
+**Assessment quality**
+
+- Supervisor routes work to `recon`, `web`, `analyst` and `reporter`; only
+  analyst-validated findings reach the ledger.
+- Evidence-first findings ledger with severity validation, plus JSON and SARIF export.
+- API surface discovery from OpenAPI/Swagger and JavaScript bundles, with DNS resolution.
+- Authenticated session testing with a cookie jar.
+- On-demand skill playbooks for XSS, SQLi, access control, SSRF, CSRF, GraphQL,
+  authentication, false-positive triage and reporting.
+- Engagement report generated from the ledger.
+
+**Continuity**
+
+- Three-layer memory: thread checkpoints, rolling summary, and per-engagement assets,
+  lessons and episodes. A capped brief loads on the first turn; agents record new facts
+  and failed approaches as they work.
+- `/threads` and `/resume` keep sessions across restarts.
+
+**Operations**
+
+- Provider-agnostic model factory with fallback model, retries, timeouts and output caps.
+- Per-turn token and cost accounting with a `/usage` breakdown.
+- Redacted JSONL trace of every route, tool call and result.
 
 ## Quickstart
 
