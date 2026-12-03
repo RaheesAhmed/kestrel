@@ -1,5 +1,6 @@
 """Compiled multi-agent graph."""
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
@@ -18,7 +19,7 @@ def _route(state: AgentState) -> str:
     return target if target in ROLES else "finish"
 
 
-def _remember(state: AgentState, config: dict) -> dict:
+def _remember(state: AgentState, config: RunnableConfig) -> dict:
     thread = str((config or {}).get("configurable", {}).get("thread_id") or "")
     try:
         row = record(state.get("messages", []), thread, state.get("note", ""))

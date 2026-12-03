@@ -179,6 +179,32 @@ def test_finish_node_records_episode(monkeypatch):
     assert seen == {"thread": "abc", "note": "done", "messages": []}
 
 
+def test_memory_node_runs_inside_a_graph(monkeypatch):
+    from langchain_core.messages import HumanMessage
+    from langgraph.graph import END, START, StateGraph
+
+    import kestrel.graph as graph_mod
+    from kestrel.state import AgentState
+
+    seen = {}
+
+    def fake_record(messages, thread, note):
+        seen.update(thread=thread, note=note)
+        return {"request": "", "findings": []}
+
+    monkeypatch.setattr(graph_mod, "record", fake_record)
+    builder = StateGraph(AgentState)
+    builder.add_node("memory", graph_mod._remember)
+    builder.add_edge(START, "memory")
+    builder.add_edge("memory", END)
+    graph = builder.compile()
+    graph.invoke(
+        {"messages": [HumanMessage(content="hi")], "note": "done"},
+        {"configurable": {"thread_id": "graph-thread"}},
+    )
+    assert seen == {"thread": "graph-thread", "note": "done"}
+
+
 def test_roles_expose_memory_tools():
     from kestrel.tools import tools_for
 
